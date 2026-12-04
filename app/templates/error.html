@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Error {{ code }} — BrangkasDoksli{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card shadow-sm text-center p-4">
+      <h1 class="display-5 text-danger">{{ code }}</h1>
+      <p class="lead">{{ message }}</p>
+      <a href="{{ url_for('index') }}" class="btn btn-primary">Kembali ke Beranda</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

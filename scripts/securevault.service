@@ -1,0 +1,36 @@
+[Unit]
+Description=SecureVault Gunicorn Application Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=svapp
+Group=svapp
+WorkingDirectory=/opt/securevault
+EnvironmentFile=/opt/securevault/.env
+
+# Izinkan user non-root (svapp) bind ke port 80 (konsisten dengan SG-Web TCP 80)
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+
+ExecStart=/opt/securevault/venv/bin/gunicorn \
+  --workers 3 \
+  --bind 0.0.0.0:80 \
+  --timeout 60 \
+  --access-logfile /var/log/securevault/access.log \
+  --error-logfile /var/log/securevault/app.log \
+  --capture-output \
+  run:app
+
+Restart=always
+RestartSec=5
+
+# Hardening tambahan
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/var/log/securevault /opt/securevault
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,11 @@
+.env
+venv/
+__pycache__/
+*.pyc
+local_uploads/
+*.log
+*.pem
+*.key
+*.crt
+*.db
+*.sqlite3
