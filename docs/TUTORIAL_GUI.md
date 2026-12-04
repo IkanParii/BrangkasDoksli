@@ -100,54 +100,173 @@ Urutan peluncuran:
 
 ---
 
-## TAHAP 4: Setup Aplikasi di 3 EC2 (Via Session Manager di Browser)
+## TAHAP 4: Setup Manual 3 EC2 Tanpa Skrip (Via Session Manager di Browser)
 
 Untuk setiap instance, centang instance → klik **Connect** → pilih tab **Session Manager** → klik **Connect**.
 
 ### A. Di `EC2-ProxyNAT` (Jalankan PERTAMA kali agar NAT aktif)
-```bash
-sudo dnf install -y git
-git clone https://github.com/IkanParii/BrangkasDoksli.git
-cd BrangkasDoksli
-sudo chmod +x scripts/03-setup-proxynat.sh
-sudo ./scripts/03-setup-proxynat.sh <IP-PRIVAT-EC2-WEB>
-```
-*(Ganti `<IP-PRIVAT-EC2-WEB>` dengan IP privat `EC2-Web`, misal `192.168.11.15`).*
+
+1. **Aktifkan IP Forwarding, NAT (`iptables`), dan install Nginx:**
+   ```bash
+   echo "net.ipv4.ip_forward = 1" | sudo tee /etc/sysctl.d/99-nat.conf
+   sudo sysctl -p /etc/sysctl.d/99-nat.conf
+
+   sudo dnf install -y iptables-services nginx openssl
+   IFACE=$(ip -o -4 route show to default | awk '{print $5}' | head -n1)
+   sudo iptables -t nat -A POSTROUTING -s 192.168.0.0/16 -o "$IFACE" -j MASQUERADE
+   sudo service iptables save
+   sudo systemctl enable --now iptables
+   ```
+
+2. **Buat sertifikat HTTPS self-signed:**
+   ```bash
+   sudo mkdir -p /etc/nginx/ssl
+   sudo openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+     -keyout /etc/nginx/ssl/selfsigned.key \
+     -out /etc/nginx/ssl/selfsigned.crt \
+     -subj "/CN=brangkasdoksli.local"
+   sudo chmod 600 /etc/nginx/ssl/selfsigned.key
+   ```
+
+3. **Buat konfigurasi Nginx** (ganti `<IP-EC2-WEB>` dengan IP privat `EC2-Web`, misal `192.168.11.15`):
+   ```bash
+   sudo nano /etc/nginx/conf.d/brangkasdoksli.conf
+   ```
+   Isi dengan:
+   ```nginx
+   server_tokens off;
+   limit_req_zone $binary_remote_addr zone=login:10m rate=5r/m;
+   client_max_body_size 10m;
+
+   server {
+     listen 80 default_server;
+     return 301 https://$host$request_uri;
+   }
+
+   server {
+     listen 443 ssl default_server;
+     ssl_certificate /etc/nginx/ssl/selfsigned.crt;
+     ssl_certificate_key /etc/nginx/ssl/selfsigned.key;
+
+     location = /login {
+       limit_req zone=login burst=5 nodelay;
+       proxy_pass http://<IP-EC2-WEB>:80;
+       proxy_set_header Host $host;
+       proxy_set_header X-Real-IP $remote_addr;
+       proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+       proxy_set_header X-Forwarded-Proto $scheme;
+     }
+
+     location / {
+       proxy_pass http://<IP-EC2-WEB>:80;
+       proxy_set_header Host $host;
+       proxy_set_header X-Real-IP $remote_addr;
+       proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+       proxy_set_header X-Forwarded-Proto $scheme;
+     }
+   }
+   ```
+
+4. **Uji dan jalankan Nginx:**
+   ```bash
+   sudo nginx -t
+   sudo systemctl enable --now nginx
+   ```
+
+---
 
 ### B. Di `EC2-DB` (Tunggu ±1 menit setelah NAT aktif)
-```bash
-sudo dnf install -y git
-git clone https://github.com/IkanParii/BrangkasDoksli.git
-cd BrangkasDoksli
-sudo chmod +x scripts/01-setup-db.sh
-sudo ./scripts/01-setup-db.sh
-```
-*(Catat password untuk user `sv_app` yang diminta/dibuat saat menjalankan skrip).*
+
+1. **Install MySQL 8.4 & jalankan:**
+   ```bash
+   sudo dnf update -y
+   sudo dnf install -y https://dev.mysql.com/get/mysql84-community-release-el9-1.noarch.rpm
+   sudo dnf install -y mysql-community-server git
+
+   echo -e "[mysqld]\nbind-address = 0.0.0.0" | sudo tee /etc/my.cnf.d/brangkas.cnf
+   sudo systemctl enable --now mysqld
+   ```
+
+2. **Lihat password root sementara, clone repo, lalu masuk ke MySQL:**
+   ```bash
+   sudo grep 'temporary password' /var/log/mysqld.log
+   cd ~
+   git clone https://github.com/IkanParii/BrangkasDoksli.git
+   mysql -u root -p
+   ```
+
+3. **Di dalam prompt `mysql>`** (ganti `<PASSWORD_BARU>` & `<PASSWORD_SV_APP>`):
+   ```sql
+   ALTER USER 'root'@'localhost' IDENTIFIED BY '<PASSWORD_BARU>';
+   SOURCE /home/ssm-user/BrangkasDoksli/sql/schema.sql;
+   ALTER USER 'sv_app'@'192.168.%' IDENTIFIED BY '<PASSWORD_SV_APP>';
+   FLUSH PRIVILEGES;
+   EXIT;
+   ```
+
+---
 
 ### C. Di `EC2-Web`
-```bash
-sudo dnf install -y git
-git clone https://github.com/IkanParii/BrangkasDoksli.git
-cd BrangkasDoksli
-sudo chmod +x scripts/02-setup-web.sh
-sudo ./scripts/02-setup-web.sh
-```
 
-Lalu isi konfigurasi `.env` di `/opt/securevault/.env`:
-```bash
-sudo nano /opt/securevault/.env
-```
-Isi variabel berikut:
-* `FLASK_SECRET_KEY=<isi-string-acak-panjang>`
-* `SESSION_COOKIE_SECURE=1`
-* `DB_HOST=<IP-PRIVAT-EC2-DB>`
-* `DB_PASSWORD=<password-sv_app-tadi>`
-* `S3_BUCKET=<nama-bucket-s3-dari-Tahap-5>`
+1. **Install Python 3.11, clone repo, dan buat virtualenv:**
+   ```bash
+   sudo dnf update -y
+   sudo dnf install -y python3.11 python3.11-pip git
+   cd ~
+   git clone https://github.com/IkanParii/BrangkasDoksli.git
 
-Simpan (`Ctrl+O`, `Enter`, `Ctrl+X`), lalu restart aplikasi:
-```bash
-sudo systemctl restart securevault
-```
+   sudo mkdir -p /opt/securevault /var/log/securevault
+   sudo cp -r ~/BrangkasDoksli/app ~/BrangkasDoksli/run.py ~/BrangkasDoksli/requirements.txt /opt/securevault/
+   sudo python3.11 -m venv /opt/securevault/venv
+   sudo /opt/securevault/venv/bin/pip install -r /opt/securevault/requirements.txt
+   ```
+
+2. **Isi file `.env`:**
+   ```bash
+   sudo nano /opt/securevault/.env
+   ```
+   Isi dengan:
+   ```env
+   FLASK_SECRET_KEY=ganti-dengan-string-acak-minimal-32-karakter
+   SESSION_COOKIE_SECURE=1
+   DB_HOST=<IP-PRIVAT-EC2-DB>
+   DB_PORT=3306
+   DB_NAME=securevault
+   DB_USER=sv_app
+   DB_PASSWORD=<PASSWORD_SV_APP>
+   DB_SSL_REQUIRED=0
+   S3_BUCKET=<NAMA-BUCKET-S3-DATA>
+   AWS_REGION=us-east-1
+   LOG_FILE=/var/log/securevault/app.log
+   ```
+
+3. **Buat service systemd agar Gunicorn berjalan otomatis di port 80:**
+   ```bash
+   sudo nano /etc/systemd/system/securevault.service
+   ```
+   Isi dengan:
+   ```ini
+   [Unit]
+   Description=BrangkasDoksli Gunicorn
+   After=network.target
+
+   [Service]
+   WorkingDirectory=/opt/securevault
+   EnvironmentFile=/opt/securevault/.env
+   ExecStart=/opt/securevault/venv/bin/gunicorn --workers 3 --bind 0.0.0.0:80 run:app
+   Restart=always
+
+   [Install]
+   WantedBy=multi-user.target
+   ```
+
+4. **Aktifkan service & cek status:**
+   ```bash
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now securevault
+   sudo systemctl status securevault
+   curl http://127.0.0.1/health
+   ```
 
 ---
 
