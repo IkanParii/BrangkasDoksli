@@ -177,9 +177,41 @@ sudo systemctl restart securevault
    * **Storage location:** pilih bucket `brangkasdoksli-logs-<nim>`
    * **CloudWatch Logs:** jangan dicentang → **Create trail**.
 
-6. **VPC Flow Logs & NACL (Tahap Akhir):**
+6. **VPC Flow Logs:**
    * Di **VPC → `vpc-brangkas` → Flow logs → Create flow log** → Filter: `All` → kirim ke CloudWatch Logs (`/securevault/vpc-flow`) atau S3 `brangkasdoksli-logs-<nim>`.
-   * Pasang `NACL-Public`, `NACL-App`, dan `NACL-DB` sesuai tabel di `docs/DESIGN.md` (pastikan ephemeral port `192.168.*` dan `1024-65535` diizinkan).
+
+7. **Pasang 3 Network ACL Kustom (Menu: VPC → Network ACLs):**
+   > *Catatan: Setiap NACL baru otomatis punya aturan `* (ALL Traffic -> DENY)` di paling bawah. Cukup tambahkan rule di bawah ini pada tab **Inbound rules** & **Outbound rules**, lalu kaitkan subnet-nya pada tab **Subnet associations → Edit subnet associations**.*
+
+   **A. `NACL-Public`** → Asosiasikan ke subnet **`public-a`** (`192.168.1.0/24`)
+   * **Inbound rules:**
+     * Rule `50` | Custom TCP | Port `22` | Source `0.0.0.0/0` | **DENY** *(blokir SSH)*
+     * Rule `60` | Custom TCP | Port `3389` | Source `0.0.0.0/0` | **DENY** *(blokir RDP)*
+     * Rule `100` | HTTP (80) | Port `80` | Source `0.0.0.0/0` | **ALLOW**
+     * Rule `110` | HTTPS (443) | Port `443` | Source `0.0.0.0/0` | **ALLOW**
+     * Rule `120` | Custom TCP | Port `1024-65535` | Source `0.0.0.0/0` | **ALLOW** *(balasan)*
+   * **Outbound rules:**
+     * Rule `100` | HTTP (80) | Port `80` | Dest `192.168.11.0/24` | **ALLOW** *(Proxy → Web)*
+     * Rule `110` | HTTPS (443) | Port `443` | Dest `0.0.0.0/0` | **ALLOW** *(NAT → Internet)*
+     * Rule `120` | Custom TCP | Port `1024-65535` | Dest `0.0.0.0/0` | **ALLOW** *(balasan)*
+
+   **B. `NACL-App`** → Asosiasikan ke subnet **`private-app-a`** (`192.168.11.0/24`)
+   * **Inbound rules:**
+     * Rule `50` | Custom TCP | Port `22` | Source `0.0.0.0/0` | **DENY**
+     * Rule `100` | HTTP (80) | Port `80` | Source `192.168.1.0/24` | **ALLOW** *(dari Proxy)*
+     * Rule `110` | Custom TCP | Port `1024-65535` | Source `0.0.0.0/0` | **ALLOW** *(balasan dari DB, S3, NAT, SSM)*
+   * **Outbound rules:**
+     * Rule `100` | MySQL/Aurora (3306) | Port `3306` | Dest `192.168.21.0/24` | **ALLOW** *(Web → DB)*
+     * Rule `110` | HTTPS (443) | Port `443` | Dest `0.0.0.0/0` | **ALLOW** *(Web → S3, SSM, NAT)*
+     * Rule `120` | Custom TCP | Port `1024-65535` | Dest `192.168.1.0/24` | **ALLOW** *(balasan ke Proxy)*
+
+   **C. `NACL-DB`** → Asosiasikan ke subnet **`private-db-a`** (`192.168.21.0/24`)
+   * **Inbound rules:**
+     * Rule `100` | MySQL/Aurora (3306) | Port `3306` | Source `192.168.11.0/24` | **ALLOW** *(dari Web)*
+     * Rule `110` | Custom TCP | Port `1024-65535` | Source `192.168.1.0/24` | **ALLOW** *(balasan via NAT saat instalasi/SSM)*
+   * **Outbound rules:**
+     * Rule `100` | Custom TCP | Port `1024-65535` | Dest `192.168.11.0/24` | **ALLOW** *(balasan ke Web)*
+     * Rule `110` | HTTPS (443) | Port `443` | Dest `0.0.0.0/0` | **ALLOW** *(SSM / update paket via NAT)*
 
 ---
 
