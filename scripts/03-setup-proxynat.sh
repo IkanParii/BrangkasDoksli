@@ -3,14 +3,14 @@
 # 03-setup-proxynat.sh — Setup EC2 Proxy+NAT (Amazon Linux 2023)
 # ==============================================================================
 # Komponen:
-#   - IP forwarding (net.ipv4.ip_forward = 1) + iptables MASQUERADE untuk 10.0.0.0/16
+#   - IP forwarding (net.ipv4.ip_forward = 1) + iptables MASQUERADE untuk 192.168.0.0/16
 #   - Sertifikat SSL self-signed (/etc/nginx/ssl/selfsigned.{crt,key})
 #   - Nginx Reverse Proxy HTTPS (443) -> EC2 Web (HTTP 80), redirect 80 -> 443
 #
 # Penggunaan:
 #   sudo ./scripts/03-setup-proxynat.sh <IP_EC2_WEB>
 # Contoh:
-#   sudo ./scripts/03-setup-proxynat.sh 10.0.11.15
+#   sudo ./scripts/03-setup-proxynat.sh 192.168.11.15
 # ==============================================================================
 set -euo pipefail
 
@@ -50,8 +50,8 @@ if [[ -z "${IFACE}" ]]; then
 fi
 echo "[INFO] Interface default terdeteksi: ${IFACE}"
 
-if ! iptables -t nat -C POSTROUTING -s 10.0.0.0/16 -o "${IFACE}" -j MASQUERADE 2>/dev/null; then
-  iptables -t nat -A POSTROUTING -s 10.0.0.0/16 -o "${IFACE}" -j MASQUERADE
+if ! iptables -t nat -C POSTROUTING -s 192.168.0.0/16 -o "${IFACE}" -j MASQUERADE 2>/dev/null; then
+  iptables -t nat -A POSTROUTING -s 192.168.0.0/16 -o "${IFACE}" -j MASQUERADE
 fi
 
 mkdir -p /etc/sysconfig
@@ -88,7 +88,7 @@ systemctl restart nginx
 echo ""
 echo "============================================================"
 echo "Setup EC2 Proxy+NAT selesai."
-echo "  - NAT Interface : ${IFACE} (10.0.0.0/16 -> MASQUERADE)"
+echo "  - NAT Interface : ${IFACE} (192.168.0.0/16 -> MASQUERADE)"
 echo "  - Reverse Proxy : HTTPS 443 -> http://${WEB_IP}:80"
 echo "  - Catatan       : Pastikan Source/Dest Check di console EC2 = Disabled!"
 echo "============================================================"

@@ -8,9 +8,9 @@ Aplikasi penyimpanan dan berbagi berkas terenkripsi berbasis **Python 3.11 + Fla
 
 | Komponen | Subnet / Layanan | Spesifikasi & Fungsi |
 |---|---|---|
-| `EC2 Proxy+NAT` | `public-a` (`10.0.1.0/24`) | `t3.micro`, Auto-assign Public IPv4, Source/Dest Check **Disabled**, Nginx HTTPS self-signed (443 → HTTP 80) + `iptables` NAT |
-| `EC2 Web` | `private-app-a` (`10.0.11.0/24`) | `t3.micro`, tanpa IP publik, Python 3.11 + Gunicorn (`run:app` di port 80) + CloudWatch Agent |
-| `EC2 DB` | `private-db-a` (`10.0.21.0/24`) | `t3.micro`, tanpa IP publik, MySQL 8.4 + TLS (`REQUIRE SSL`) |
+| `EC2 Proxy+NAT` | `public-a` (`192.168.1.0/24`) | `t3.micro`, Auto-assign Public IPv4, Source/Dest Check **Disabled**, Nginx HTTPS self-signed (443 → HTTP 80) + `iptables` NAT |
+| `EC2 Web` | `private-app-a` (`192.168.11.0/24`) | `t3.micro`, tanpa IP publik, Python 3.11 + Gunicorn (`run:app` di port 80) + CloudWatch Agent |
+| `EC2 DB` | `private-db-a` (`192.168.21.0/24`) | `t3.micro`, tanpa IP publik, MySQL 8.4 + TLS (`REQUIRE SSL`) |
 | S3 + Endpoint | `securevault-data-<id>` | S3 Privat (SSE-S3, Versioning, Block Public Access) diakses lewat S3 Gateway Endpoint |
 | AWS Lambda | `sv-upload-validator` | Trigger `s3:ObjectCreated:*`, validasi ukuran & prefix ke CloudWatch Logs |
 | Monitoring | CloudWatch + SNS | Log group `/securevault/app` (retensi 7 hari), metric filter `LOGIN_FAILED`, SNS email alert |
@@ -79,17 +79,17 @@ Aplikasi penyimpanan dan berbagi berkas terenkripsi berbasis **Python 3.11 + Fla
 > **Penting:** Tidak ada port SSH (22) yang dibuka di Security Group maupun NACL. Semua akses konfigurasi ke EC2 dilakukan lewat **AWS Systems Manager (SSM) Session Manager**.
 
 ### Langkah 1 — Jaringan (VPC, Subnet, IGW, Endpoint, NACL)
-1. Buat VPC `vpc-securevault` (`10.0.0.0/16`) di `us-east-1`.
+1. Buat VPC `vpc-securevault` (`192.168.0.0/16`) di `us-east-1`.
 2. Buat 3 subnet di `us-east-1a`:
-   - `public-a` (`10.0.1.0/24`) — aktifkan **Auto-assign public IPv4 address**.
-   - `private-app-a` (`10.0.11.0/24`) — tanpa IP publik.
-   - `private-db-a` (`10.0.21.0/24`) — tanpa IP publik.
+   - `public-a` (`192.168.1.0/24`) — aktifkan **Auto-assign public IPv4 address**.
+   - `private-app-a` (`192.168.11.0/24`) — tanpa IP publik.
+   - `private-db-a` (`192.168.21.0/24`) — tanpa IP publik.
 3. Buat **Internet Gateway** (`igw-securevault`) dan attach ke VPC.
 4. Buat **S3 Gateway Endpoint** (`vpce-s3`) dan asosiasikan ke `rtb-private-app`.
 5. Buat Route Table:
    - `rtb-public` (`public-a`): `0.0.0.0/0` → `igw-securevault`.
    - `rtb-private-app` (`private-app-a`): `0.0.0.0/0` → ENI `EC2 Proxy+NAT` (diisi setelah `EC2 Proxy+NAT` dibuat); prefix list S3 → `vpce-s3`.
-   - `rtb-private-db` (`private-db-a`): `10.0.0.0/16` → `local` (tambahkan sementara `0.0.0.0/0` → ENI `EC2 Proxy+NAT` saat instalasi paket `EC2 DB`, lalu boleh dihapus).
+   - `rtb-private-db` (`private-db-a`): `192.168.0.0/16` → `local` (tambahkan sementara `0.0.0.0/0` → ENI `EC2 Proxy+NAT` saat instalasi paket `EC2 DB`, lalu boleh dihapus).
 6. Konfigurasi **NACL** (`NACL-Public`, `NACL-App`, `NACL-DB`) sesuai `DESIGN.md` (pastikan ephemeral port `1024-65535` diizinkan pada Inbound & Outbound).
 
 ### Langkah 2 — Security Groups

@@ -6,7 +6,7 @@
 #   - MySQL 8.4 Community Server
 #   - Sertifikat TLS lokal (/etc/mysql/ssl/) + require_secure_transport=ON
 #   - bind-address = 0.0.0.0 (dibatasi oleh SG-DB & NACL-DB)
-#   - Impor sql/schema.sql dan konfigurasi user 'sv_app'@'10.0.%' REQUIRE SSL
+#   - Impor sql/schema.sql dan konfigurasi user 'sv_app'@'192.168.%' REQUIRE SSL
 #
 # Penggunaan:
 #   sudo DB_APP_PASSWORD='<password-kuat>' ./scripts/01-setup-db.sh [path/to/schema.sql]
@@ -114,12 +114,12 @@ fi
 
 mysql --defaults-extra-file="${MYSQL_CNF_TMP}" <<SQL
 CREATE DATABASE IF NOT EXISTS securevault CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
-CREATE USER IF NOT EXISTS 'sv_app'@'10.0.%' IDENTIFIED BY '${DB_APP_PASSWORD}' REQUIRE SSL;
-ALTER USER 'sv_app'@'10.0.%' IDENTIFIED BY '${DB_APP_PASSWORD}' REQUIRE SSL;
-GRANT SELECT, INSERT, UPDATE, DELETE ON securevault.users       TO 'sv_app'@'10.0.%';
-GRANT SELECT, INSERT, UPDATE, DELETE ON securevault.files       TO 'sv_app'@'10.0.%';
-GRANT SELECT, INSERT, UPDATE, DELETE ON securevault.share_links TO 'sv_app'@'10.0.%';
-GRANT SELECT, INSERT                 ON securevault.audit_log   TO 'sv_app'@'10.0.%';
+CREATE USER IF NOT EXISTS 'sv_app'@'192.168.%' IDENTIFIED BY '${DB_APP_PASSWORD}' REQUIRE SSL;
+ALTER USER 'sv_app'@'192.168.%' IDENTIFIED BY '${DB_APP_PASSWORD}' REQUIRE SSL;
+GRANT SELECT, INSERT, UPDATE, DELETE ON securevault.users       TO 'sv_app'@'192.168.%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON securevault.files       TO 'sv_app'@'192.168.%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON securevault.share_links TO 'sv_app'@'192.168.%';
+GRANT SELECT, INSERT                 ON securevault.audit_log   TO 'sv_app'@'192.168.%';
 FLUSH PRIVILEGES;
 SQL
 
@@ -128,7 +128,7 @@ echo ""
 echo "============================================================"
 echo "Setup EC2 DB selesai."
 echo "  - Port     : 3306 (bind-address=0.0.0.0, TLS wajib)"
-echo "  - User App : sv_app@10.0.% (REQUIRE SSL)"
+echo "  - User App : sv_app@192.168.% (REQUIRE SSL)"
 if [[ "${GENERATED_PASS}" -eq 1 ]]; then
   echo "  - Password sv_app (simpan ke SSM Parameter Store): ${DB_APP_PASSWORD}"
 fi

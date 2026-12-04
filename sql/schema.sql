@@ -61,13 +61,13 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 -- Akun aplikasi dengan hak minimum (tanpa DDL; audit_log append-only)
 -- Ganti <CHANGE_ME_STRONG_PASSWORD> dengan password dari SSM Parameter Store
-CREATE USER IF NOT EXISTS 'sv_app'@'10.0.%'
+CREATE USER IF NOT EXISTS 'sv_app'@'192.168.%'
   IDENTIFIED BY '<CHANGE_ME_STRONG_PASSWORD>'
   REQUIRE SSL;
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON securevault.users       TO 'sv_app'@'10.0.%';
-GRANT SELECT, INSERT, UPDATE, DELETE ON securevault.files       TO 'sv_app'@'10.0.%';
-GRANT SELECT, INSERT, UPDATE, DELETE ON securevault.share_links TO 'sv_app'@'10.0.%';
-GRANT SELECT, INSERT                 ON securevault.audit_log   TO 'sv_app'@'10.0.%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON securevault.users       TO 'sv_app'@'192.168.%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON securevault.files       TO 'sv_app'@'192.168.%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON securevault.share_links TO 'sv_app'@'192.168.%';
+GRANT SELECT, INSERT                 ON securevault.audit_log   TO 'sv_app'@'192.168.%';
 
 FLUSH PRIVILEGES;

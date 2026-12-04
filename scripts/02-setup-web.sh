@@ -66,7 +66,7 @@ if [[ ! -f "${APP_DIR}/.env" ]]; then
   cat <<'EOF' > "${APP_DIR}/.env"
 # Isi nilai berikut dari AWS SSM Parameter Store sebelum menjalankan layanan
 FLASK_SECRET_KEY=ganti-dengan-secret-key-acak
-DB_HOST=10.0.21.10
+DB_HOST=192.168.21.10
 DB_PORT=3306
 DB_NAME=securevault
 DB_USER=sv_app
