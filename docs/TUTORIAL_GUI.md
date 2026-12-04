@@ -268,13 +268,6 @@ Untuk setiap instance, centang instance → klik **Connect** → pilih tab **Ses
    curl http://127.0.0.1/health
    ```
 
-5. **Pasang & jalankan CloudWatch Agent** (agar log `/var/log/securevault/app.log` otomatis membuat log group `/securevault/app` di CloudWatch):
-   ```bash
-   sudo dnf install -y amazon-cloudwatch-agent
-   sudo cp ~/BrangkasDoksli/scripts/cloudwatch-agent.json /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
-   sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c file:/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
-   ```
-
 ---
 
 ## TAHAP 5: S3, Lambda, CloudWatch, SNS & CloudTrail (100% GUI)
@@ -293,8 +286,14 @@ Untuk setiap instance, centang instance → klik **Connect** → pilih tab **Ses
    * **Type:** Standard | **Name:** `brangkasdoksli-alerts`
    * **Create subscription** (Protocol: **Email**, Endpoint: email kamu) → **buka email & klik Confirm subscription**.
 
-4. **Amazon CloudWatch (Alarms):**
-   * Buka **Log groups** → `/securevault/app` → tab **Metric filters → Create metric filter**
+4. **Amazon CloudWatch (Agent, Log Group & Alarms):**
+   * Pasang & jalankan CloudWatch Agent di `EC2-Web` (via Session Manager) agar `/var/log/securevault/app.log` otomatis membuat log group `/securevault/app`:
+     ```bash
+     sudo dnf install -y amazon-cloudwatch-agent
+     sudo cp ~/BrangkasDoksli/scripts/cloudwatch-agent.json /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
+     sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c file:/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
+     ```
+   * Buka **CloudWatch → Logs → Log groups** → klik `/securevault/app` → tab **Metric filters → Create metric filter**
    * **Filter pattern:** `LOGIN_FAILED`
    * Buat **Alarm** jika `Sum >= 5` dalam `5 minutes` → **Action:** kirim ke SNS `brangkasdoksli-alerts`.
 
