@@ -60,10 +60,9 @@ CREATE TABLE IF NOT EXISTS audit_log (
 ) ENGINE=InnoDB;
 
 -- Akun aplikasi dengan hak minimum (tanpa DDL; audit_log append-only)
--- Ganti <CHANGE_ME_STRONG_PASSWORD> dengan password dari SSM Parameter Store
+-- Ganti password setelah SOURCE menggunakan ALTER USER
 CREATE USER IF NOT EXISTS 'sv_app'@'192.168.%'
-  IDENTIFIED BY '<CHANGE_ME_STRONG_PASSWORD>'
-  REQUIRE SSL;
+  IDENTIFIED BY 'ChangeMe_Strong#2026';
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON securevault.users       TO 'sv_app'@'192.168.%';
 GRANT SELECT, INSERT, UPDATE, DELETE ON securevault.files       TO 'sv_app'@'192.168.%';

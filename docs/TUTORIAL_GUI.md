@@ -195,7 +195,7 @@ Untuk setiap instance, centang instance → klik **Connect** → pilih tab **Ses
    mysql -u root -p
    ```
 
-3. **Di dalam prompt `mysql>`** (ganti `<PASSWORD_BARU>` & `<PASSWORD_SV_APP>`):
+3. **Di dalam prompt `mysql>`** (ganti `<PASSWORD_BARU>` & `<PASSWORD_SV_APP>` dengan password yang mengandung **huruf besar, kecil, angka, dan simbol**):
    ```sql
    ALTER USER 'root'@'localhost' IDENTIFIED BY '<PASSWORD_BARU>';
    SOURCE /home/ssm-user/BrangkasDoksli/sql/schema.sql;
