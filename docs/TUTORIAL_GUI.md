@@ -278,24 +278,39 @@ Untuk setiap instance, centang instance → klik **Connect** → pilih tab **Ses
 
 2. **AWS Lambda (Create function):**
    * **Name:** `brangkas-upload-validator` | **Runtime:** Python 3.11.
-   * **Permissions → Change default execution role:** pilih **Use an existing role** → **`LabRole`**.
-   * Copy-paste isi file `lambda/upload_validator.py` → klik **Deploy**.
-   * Klik **+ Add trigger** → pilih **S3** → Bucket: `brangkasdoksli-data-<nim>` → Event types: `All object create events` → **Add**.
+   * Klik **Additional settings** → aktifkan **Custom execution role** → pilih **`LabRole`** → **Save** → **Create function**.
+   * Setelah fungsi jadi, buka tab **Code** (`lambda_function.py`), *paste* isi file `lambda/upload_validator.py` → klik **Deploy**.
+   * Scroll ke atas di bagian **Function overview** → klik **+ Add trigger** → pilih **S3** → Bucket: `brangkasdoksli-data-<nim>` → Event types: `All object create events` → centang pernyataan konfirmasi → **Add**.
 
 3. **Amazon SNS (Topics → Create topic):**
-   * **Type:** Standard | **Name:** `brangkasdoksli-alerts`
-   * **Create subscription** (Protocol: **Email**, Endpoint: email kamu) → **buka email & klik Confirm subscription**.
+   * **Type:** Standard | **Name:** `brangkasdoksli-alerts` → **Create topic**.
+   * Klik **Create subscription** → Protocol: **Email**, Endpoint: email kamu → **Create subscription** → **buka inbox email & klik Confirm subscription**.
 
-4. **Amazon CloudWatch (Agent, Log Group & Alarms):**
-   * Pasang & jalankan CloudWatch Agent di `EC2-Web` (via Session Manager) agar `/var/log/securevault/app.log` otomatis membuat log group `/securevault/app`:
+4. **Amazon CloudWatch (Agent, Log Group, Metric Filter & Alarms):**
+   * Pasang & jalankan CloudWatch Agent di `EC2-Web` (via Session Manager) agar `/var/log/securevault/app.log` dikirim ke CloudWatch:
      ```bash
      sudo dnf install -y amazon-cloudwatch-agent
      sudo cp ~/BrangkasDoksli/scripts/cloudwatch-agent.json /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
      sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c file:/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
      ```
-   * Buka **CloudWatch → Logs → Log groups** → klik `/securevault/app` → tab **Metric filters → Create metric filter**
-   * **Filter pattern:** `LOGIN_FAILED`
-   * Buat **Alarm** jika `Sum >= 5` dalam `5 minutes` → **Action:** kirim ke SNS `brangkasdoksli-alerts`.
+   * *(Jika `/securevault/app` belum muncul karena `app.log` masih 0 byte, pancing 1 baris tes di `EC2-Web`:)*
+     ```bash
+     echo "2026-12-05T08:05:00Z INFO [test] CloudWatch test" | sudo tee -a /var/log/securevault/app.log
+     ```
+   * Buka **CloudWatch → Logs → Log management (Log groups)** → klik tulisan **`/securevault/app`** → buka tab **Metric filters** → **Create metric filter**:
+     * **Step 1 (Define pattern):** Filter pattern: `LOGIN_FAILED` → **Next**.
+     * **Step 2 (Assign metric):**
+       * Filter name: `login-failed-filter`
+       * Metric namespace: `BrangkasDoksli`
+       * Metric name: `LoginFailedCount`
+       * Metric value: `1`
+       * Default value: `0`
+       * Klik **Next** → **Create metric filter**.
+   * Centang metric filter `login-failed-filter` → klik **Create alarm**:
+     * **Metric:** Statistic `Sum` | Period `5 minutes`
+     * **Conditions:** Threshold type `Static` | Whenever `LoginFailedCount` is `Greater/Equal (>=)` `5` → **Next**.
+     * **Notification:** pilih **In alarm** → **Select an existing SNS topic** → **`brangkasdoksli-alerts`** → **Next**.
+     * **Name:** Alarm name `sv-login-failed` → **Next** → **Create alarm**.
 
 5. **AWS CloudTrail (Trails → Create trail):**
    * **Name:** `brangkasdoksli-trail`
