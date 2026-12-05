@@ -1,108 +1,124 @@
 {% extends "base.html" %}
 {% block title %}Beranda — BrangkasDoksli{% endblock %}
 {% block content %}
-<section class="bd-hero p-4 p-md-5 mb-4 shadow">
+<section class="bd-panel p-4 p-lg-5 mb-4">
   <div class="row align-items-center g-4">
-    <div class="col-lg-8">
-      <span class="badge bg-info text-dark mb-3 px-3 py-2 fw-semibold">
-        <i class="bi bi-shield-check me-1"></i>Defense in Depth &middot; AWS 3-Tier Architecture
-      </span>
-      <h1 class="display-6 fw-bold mb-3">BrangkasDoksli</h1>
-      <p class="lead text-light opacity-75 mb-4">
-        Brankas penyimpanan dan berbagi dokumen sensitif dengan tautan sementara berbatas waktu,
-        verifikasi integritas SHA-256, kontrol akses ketat, dan audit log otomatis.
+    <div class="col-lg-7">
+      <div class="mb-3">
+        <span class="bd-tag bd-tag-blue font-mono">
+          <i class="bi bi-shield-lock" aria-hidden="true"></i>3-TIER VPC &middot; DEFENSE IN DEPTH
+        </span>
+      </div>
+      <h1 class="fw-bold mb-3" style="font-size: clamp(1.85rem, 3.2vw, 2.5rem); letter-spacing: -0.03em; line-height: 1.15;">
+        Simpan &amp; bagikan dokumen sensitif dengan jejak audit terverifikasi.
+      </h1>
+      <p class="text-secondary mb-4" style="max-width: 56ch;">
+        BrangkasDoksli menyimpan berkas di penyimpanan privat terenkripsi, memeriksa keaslian konten dengan hash SHA-256, dan membatasi akses unduhan lewat tautan sekali pakai.
       </p>
       <div class="d-flex flex-wrap gap-2">
         {% if current_user.is_authenticated %}
-          <a href="{{ url_for('files.list_files') }}" class="btn btn-info text-dark fw-semibold btn-lg px-4">
-            <i class="bi bi-folder2-open me-2"></i>Buka Brankas Berkas
+          <a href="{{ url_for('files.list_files') }}" class="btn btn-primary btn-lg-touch">
+            <i class="bi bi-folder2-open" aria-hidden="true"></i>Buka Brankas Berkas
           </a>
           {% if current_user.role == 'admin' %}
-            <a href="{{ url_for('admin.audit_logs') }}" class="btn btn-outline-light btn-lg px-4">
-              <i class="bi bi-journal-text me-2"></i>Lihat Audit Log
+            <a href="{{ url_for('admin.audit_logs') }}" class="btn btn-outline-secondary btn-lg-touch">
+              <i class="bi bi-journal-text" aria-hidden="true"></i>Lihat Audit Log
             </a>
           {% endif %}
         {% else %}
-          <a href="{{ url_for('auth.login') }}" class="btn btn-info text-dark fw-semibold btn-lg px-4">
-            <i class="bi bi-box-arrow-in-right me-2"></i>Masuk ke Brankas
+          <a href="{{ url_for('auth.login') }}" class="btn btn-ink btn-lg-touch">
+            <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>Masuk ke Brankas
           </a>
-          <a href="{{ url_for('auth.register') }}" class="btn btn-outline-light btn-lg px-4">
-            <i class="bi bi-person-plus me-2"></i>Daftar Akun Baru
+          <a href="{{ url_for('auth.register') }}" class="btn btn-outline-secondary btn-lg-touch">
+            <i class="bi bi-person-plus" aria-hidden="true"></i>Daftar Akun Baru
           </a>
         {% endif %}
       </div>
     </div>
-    <div class="col-lg-4 d-none d-lg-block text-center">
-      <div class="p-4 rounded-4 bg-white bg-opacity-10 border border-light border-opacity-25">
-        <i class="bi bi-file-earmark-lock2 display-1 text-info"></i>
-        <div class="mt-3 small text-light opacity-75">
-          Enkripsi S3 &middot; Presigned URL 60 Detik &middot; Zero-SSH SSM
+
+    <div class="col-lg-5">
+      <div class="bd-panel overflow-hidden">
+        <div class="bd-panel-header d-flex justify-content-between align-items-center">
+          <span class="font-mono small fw-semibold text-dark">SPEC // KONTROL SISTEM</span>
+          <span class="bd-tag bd-tag-green font-mono">AKTIF</span>
+        </div>
+        <div class="p-3">
+          <div class="d-flex justify-content-between py-2 border-bottom">
+            <span class="text-secondary small">Transport</span>
+            <span class="font-mono small fw-semibold">HTTPS TLS (Nginx Proxy)</span>
+          </div>
+          <div class="d-flex justify-content-between py-2 border-bottom">
+            <span class="text-secondary small">Penyimpanan</span>
+            <span class="font-mono small fw-semibold">S3 Privat (SSE-S3)</span>
+          </div>
+          <div class="d-flex justify-content-between py-2 border-bottom">
+            <span class="text-secondary small">Tautan Berbagi</span>
+            <span class="font-mono small fw-semibold">256-bit Hash &middot; 60s URL</span>
+          </div>
+          <div class="d-flex justify-content-between py-2 border-bottom">
+            <span class="text-secondary small">Integritas</span>
+            <span class="font-mono small fw-semibold">SHA-256 + Lambda Check</span>
+          </div>
+          <div class="d-flex justify-content-between pt-2">
+            <span class="text-secondary small">Deteksi Insiden</span>
+            <span class="font-mono small fw-semibold">CloudWatch + SNS + CloudTrail</span>
+          </div>
         </div>
       </div>
     </div>
   </div>
 </section>
 
-<div class="row g-3 mb-4">
-  <div class="col-md-6 col-lg-3">
-    <div class="card shadow-sm h-100">
-      <div class="card-body p-4">
-        <div class="bd-feature-icon mb-3"><i class="bi bi-link-45deg"></i></div>
-        <h6 class="fw-bold">Tautan Sementara</h6>
-        <p class="text-muted small mb-0">
-          Token acak 256-bit (hanya hash disimpan di DB), masa berlaku &amp; kuota unduh terbatas, serta presigned URL S3 berumur 60 detik.
-        </p>
+<section class="bd-panel overflow-hidden">
+  <div class="bd-panel-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <span class="fw-semibold small text-dark">Lapisan Perlindungan Dokumen</span>
+    <span class="font-mono small text-muted">PDF &middot; PNG &middot; JPG &middot; TXT (MAKS 10 MB)</span>
+  </div>
+  <div class="row g-0">
+    <div class="col-md-6 border-bottom border-end-md p-4">
+      <div class="d-flex gap-3">
+        <span class="font-mono fw-bold text-primary">01</span>
+        <div>
+          <h6 class="fw-bold mb-1">Tautan Berbagi Terbatas</h6>
+          <p class="text-secondary small mb-0">
+            Token acak 256-bit hanya disimpan dalam bentuk hash di database. Setiap tautan memiliki batas waktu, kuota unduhan, tombol cabut instan, dan redirect ke presigned URL berumur 60 detik.
+          </p>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6 border-bottom p-4">
+      <div class="d-flex gap-3">
+        <span class="font-mono fw-bold text-primary">02</span>
+        <div>
+          <h6 class="fw-bold mb-1">Verifikasi Integritas SHA-256</h6>
+          <p class="text-secondary small mb-0">
+            Hash kriptografis dihitung saat unggah dan dapat diverifikasi ulang langsung terhadap objek di penyimpanan S3 untuk mendeteksi modifikasi diam-diam.
+          </p>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6 border-bottom border-bottom-md-0 border-end-md p-4">
+      <div class="d-flex gap-3">
+        <span class="font-mono fw-bold text-primary">03</span>
+        <div>
+          <h6 class="fw-bold mb-1">Validasi Magic Bytes &amp; Anti-IDOR</h6>
+          <p class="text-secondary small mb-0">
+            Unggahan diperiksa tipe aslinya melalui signature byte, query SQL memakai parameter aman, dan seluruh aksi berkas memfilter kepemilikan sesi pengguna.
+          </p>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6 p-4">
+      <div class="d-flex gap-3">
+        <span class="font-mono fw-bold text-primary">04</span>
+        <div>
+          <h6 class="fw-bold mb-1">Audit Log &amp; Alarm Brute Force</h6>
+          <p class="text-secondary small mb-0">
+            Percobaan login gagal berulang memicu penguncian akun 15 menit, tercatat pada audit log append-only, dan mengirim peringatan email otomatis via CloudWatch &amp; SNS.
+          </p>
+        </div>
       </div>
     </div>
   </div>
-  <div class="col-md-6 col-lg-3">
-    <div class="card shadow-sm h-100">
-      <div class="card-body p-4">
-        <div class="bd-feature-icon mb-3"><i class="bi bi-fingerprint"></i></div>
-        <h6 class="fw-bold">Integritas SHA-256</h6>
-        <p class="text-muted small mb-0">
-          Setiap dokumen dihitung hash SHA-256 saat unggah dan dapat diverifikasi ulang untuk mendeteksi perubahan tidak sah.
-        </p>
-      </div>
-    </div>
-  </div>
-  <div class="col-md-6 col-lg-3">
-    <div class="card shadow-sm h-100">
-      <div class="card-body p-4">
-        <div class="bd-feature-icon mb-3"><i class="bi bi-shield-exclamation"></i></div>
-        <h6 class="fw-bold">Anti-IDOR &amp; SQLi</h6>
-        <p class="text-muted small mb-0">
-          Validasi magic bytes unggahan, query berparameter, filter kepemilikan sesi, serta proteksi CSRF pada seluruh aksi.
-        </p>
-      </div>
-    </div>
-  </div>
-  <div class="col-md-6 col-lg-3">
-    <div class="card shadow-sm h-100">
-      <div class="card-body p-4">
-        <div class="bd-feature-icon mb-3"><i class="bi bi-activity"></i></div>
-        <h6 class="fw-bold">Audit &amp; Deteksi</h6>
-        <p class="text-muted small mb-0">
-          Seluruh aksi tercatat di audit log append-only serta terintegrasi ke CloudWatch Logs, Alarm brute-force, dan SNS alert.
-        </p>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="card shadow-sm">
-  <div class="card-body p-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
-    <div>
-      <h6 class="fw-bold mb-1">Arsitektur Keamanan Berlapis</h6>
-      <p class="text-muted small mb-0">
-        VPC kustom 3-tier (Public Proxy+NAT, Private-App, Private-DB), Security Group, Network ACL stateless, S3 Gateway Endpoint, dan validasi upload AWS Lambda.
-      </p>
-    </div>
-    <div class="d-flex flex-wrap gap-2">
-      <span class="badge text-bg-light border">PDF / PNG / JPG / TXT</span>
-      <span class="badge text-bg-light border">Maks 10 MB</span>
-      <span class="badge text-bg-light border">HTTPS TLS</span>
-    </div>
-  </div>
-</div>
+</section>
 {% endblock %}

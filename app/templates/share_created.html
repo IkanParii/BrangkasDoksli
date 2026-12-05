@@ -1,23 +1,50 @@
 {% extends "base.html" %}
 {% block title %}Tautan Berbagi Dibuat — BrangkasDoksli{% endblock %}
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-8">
-    <div class="card shadow-sm">
-      <div class="card-body p-4">
-        <h4 class="card-title mb-3">Tautan Berbagi Sementara Siap</h4>
-        <p>Berkas: <strong>{{ file_name }}</strong></p>
-        <p class="small text-muted">
-          Berlaku selama {{ expires_minutes }} menit, maksimal {{ max_downloads }} unduhan.
-          Tautan ini hanya ditampilkan satu kali.
+<div class="row justify-content-center py-3">
+  <div class="col-lg-8">
+    <div class="bd-panel overflow-hidden">
+      <div class="bd-panel-header d-flex justify-content-between align-items-center">
+        <span class="fw-semibold"><i class="bi bi-link-45deg text-primary me-1" aria-hidden="true"></i>Tautan Berbagi Sementara Siap</span>
+        <span class="bd-tag bd-tag-amber font-mono">TAMPIL 1 KALI</span>
+      </div>
+      <div class="p-4">
+        <p class="mb-2">Berkas: <strong>{{ file_name }}</strong></p>
+        <p class="small text-secondary mb-3">
+          Berlaku selama <strong class="text-dark">{{ expires_minutes }} menit</strong>, maksimal <strong class="text-dark">{{ max_downloads }} unduhan</strong>.
+          Simpan tautan ini sekarang karena token mentah tidak disimpan di server.
         </p>
-        <div class="input-group mb-3">
-          <input type="text" class="form-control" value="{{ share_url }}" readonly>
-          <a href="{{ share_url }}" class="btn btn-outline-primary" target="_blank" rel="noopener">Uji Unduh</a>
+        <div class="input-group mb-4">
+          <input type="text" id="shareUrlInput" class="form-control font-mono small py-2" value="{{ share_url }}" readonly aria-label="Tautan berbagi">
+          <button type="button" id="copyShareBtn" class="btn btn-ink px-3">
+            <i class="bi bi-clipboard me-1" aria-hidden="true"></i>Salin
+          </button>
+          <a href="{{ share_url }}" class="btn btn-outline-primary px-3 d-inline-flex align-items-center" target="_blank" rel="noopener">
+            <i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>Uji Unduh
+          </a>
         </div>
-        <a href="{{ url_for('files.list_files') }}" class="btn btn-secondary">Kembali ke Daftar Berkas</a>
+        <a href="{{ url_for('files.list_files') }}" class="btn btn-outline-secondary">
+          <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Kembali ke Daftar Berkas
+        </a>
       </div>
     </div>
   </div>
 </div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const copyBtn = document.getElementById("copyShareBtn");
+  const urlInput = document.getElementById("shareUrlInput");
+  if (copyBtn && urlInput) {
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(urlInput.value);
+        copyBtn.innerHTML = '<i class="bi bi-check2 me-1"></i>Tersalin';
+      } catch {
+        urlInput.select();
+        document.execCommand("copy");
+      }
+    });
+  }
+</script>
 {% endblock %}

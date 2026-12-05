@@ -1,12 +1,15 @@
 {% extends "base.html" %}
 {% block title %}Error {{ code }} — BrangkasDoksli{% endblock %}
 {% block content %}
-<div class="row justify-content-center">
+<div class="row justify-content-center py-5">
   <div class="col-md-6">
-    <div class="card shadow-sm text-center p-4">
-      <h1 class="display-5 text-danger">{{ code }}</h1>
-      <p class="lead">{{ message }}</p>
-      <a href="{{ url_for('index') }}" class="btn btn-primary">Kembali ke Beranda</a>
+    <div class="bd-panel p-5 text-center">
+      <span class="bd-tag bd-tag-red font-mono mb-3">HTTP {{ code }}</span>
+      <h2 class="fw-bold mb-2">Permintaan Tidak Dapat Diproses</h2>
+      <p class="text-secondary mb-4">{{ message }}</p>
+      <a href="{{ url_for('index') }}" class="btn btn-ink btn-lg-touch">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i>Kembali ke Beranda
+      </a>
     </div>
   </div>
 </div>

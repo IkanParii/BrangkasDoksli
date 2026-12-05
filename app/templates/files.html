@@ -1,120 +1,150 @@
 {% extends "base.html" %}
 {% block title %}Berkas Saya — BrangkasDoksli{% endblock %}
 {% block content %}
-<div class="card shadow-sm mb-4">
-  <div class="card-body">
-    <h5 class="card-title mb-3">Unggah Dokumen</h5>
-    <form method="post" action="{{ url_for('files.upload') }}" enctype="multipart/form-data" class="row g-2 align-items-center">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <div class="col-md-8">
-        <input class="form-control" type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.txt" required>
-      </div>
-      <div class="col-md-4">
-        <button type="submit" class="btn btn-primary w-100">Unggah (Maks {{ max_upload_mb }} MB)</button>
-      </div>
-    </form>
-    <div class="form-text mt-2">Format diizinkan: PDF, PNG, JPG, TXT (divalidasi dengan magic bytes).</div>
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <h2 class="fw-bold mb-1" style="letter-spacing: -0.02em;">Brankas Berkas</h2>
+    <p class="text-secondary small mb-0">Kelola dokumen terenkripsi, verifikasi integritas SHA-256, dan bagikan tautan sementara.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <span class="bd-tag font-mono">{{ files|length }} Berkas</span>
+    <span class="bd-tag bd-tag-blue font-mono">{{ shares|length }} Tautan</span>
   </div>
 </div>
 
-<div class="card shadow-sm mb-4">
-  <div class="card-body">
-    <h5 class="card-title mb-3">Daftar Berkas</h5>
-    {% if files %}
-      <div class="table-responsive">
-        <table class="table table-hover align-middle">
-          <thead>
+<div class="bd-panel overflow-hidden mb-4">
+  <div class="bd-panel-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <span class="fw-semibold small"><i class="bi bi-cloud-arrow-up me-2 text-primary" aria-hidden="true"></i>Unggah Dokumen Baru</span>
+    <span class="font-mono small text-muted">PDF, PNG, JPG, TXT &middot; Maks {{ max_upload_mb }} MB</span>
+  </div>
+  <div class="p-4">
+    <form method="post" action="{{ url_for('files.upload') }}" enctype="multipart/form-data" class="row g-2 align-items-center">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-md-8 col-lg-9">
+        <label for="fileInput" class="visually-hidden">Pilih berkas</label>
+        <input id="fileInput" class="form-control py-2" type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.txt" required>
+      </div>
+      <div class="col-md-4 col-lg-3">
+        <button type="submit" class="btn btn-primary btn-lg-touch w-100">
+          <i class="bi bi-upload" aria-hidden="true"></i>Unggah Berkas
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="bd-panel overflow-hidden mb-4">
+  <div class="bd-panel-header">
+    <span class="fw-semibold small">Daftar Dokumen</span>
+  </div>
+  {% if files %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Nama Berkas</th>
+            <th>Tipe</th>
+            <th>Ukuran</th>
+            <th>SHA-256</th>
+            <th>Buat Tautan (Menit / Kuota)</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for f in files %}
             <tr>
-              <th>Nama Berkas</th>
-              <th>Tipe</th>
-              <th>Ukuran</th>
-              <th>SHA-256</th>
-              <th>Bagikan Sementara</th>
-              <th>Aksi</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for f in files %}
-              <tr>
-                <td>{{ f.original_name }}</td>
-                <td><span class="badge bg-secondary">{{ f.mime }}</span></td>
-                <td>{{ (f.size_bytes / 1024) | round(1) }} KB</td>
-                <td><code class="small">{{ f.sha256[:16] }}...</code></td>
-                <td>
-                  <form method="post" action="{{ url_for('share.create_share', file_id=f.id) }}" class="d-flex gap-1">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <input type="number" name="expires_minutes" value="15" min="1" max="{{ max_share_minutes }}" class="form-control form-control-sm" style="width:70px" title="Menit">
-                    <input type="number" name="max_downloads" value="1" min="1" max="100" class="form-control form-control-sm" style="width:65px" title="Maks Unduh">
-                    <button type="submit" class="btn btn-sm btn-outline-primary">Buat Link</button>
-                  </form>
-                </td>
-                <td class="d-flex gap-1">
+              <td class="fw-medium">{{ f.original_name }}</td>
+              <td><span class="bd-tag font-mono">{{ f.mime }}</span></td>
+              <td class="text-secondary small">{{ (f.size_bytes / 1024) | round(1) }} KB</td>
+              <td><code class="small text-dark">{{ f.sha256[:16] }}&hellip;</code></td>
+              <td>
+                <form method="post" action="{{ url_for('share.create_share', file_id=f.id) }}" class="d-flex align-items-center gap-1">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="number" name="expires_minutes" value="15" min="1" max="{{ max_share_minutes }}" class="form-control form-control-sm" style="width:68px" aria-label="Masa berlaku (menit)" title="Masa berlaku (menit)">
+                  <input type="number" name="max_downloads" value="1" min="1" max="100" class="form-control form-control-sm" style="width:62px" aria-label="Batas unduhan" title="Batas unduhan">
+                  <button type="submit" class="btn btn-sm btn-outline-primary text-nowrap">
+                    <i class="bi bi-link-45deg" aria-hidden="true"></i>Bagikan
+                  </button>
+                </form>
+              </td>
+              <td>
+                <div class="d-flex gap-1">
                   <form method="post" action="{{ url_for('files.verify_file', file_id=f.id) }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="btn btn-sm btn-outline-success">Verifikasi</button>
+                    <button type="submit" class="btn btn-sm btn-outline-success text-nowrap">
+                      <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Verifikasi
+                    </button>
                   </form>
                   <form method="post" action="{{ url_for('files.delete_file', file_id=f.id) }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="btn btn-sm btn-outline-danger">Hapus</button>
+                    <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap">
+                      <i class="bi bi-trash" aria-hidden="true"></i>
+                    </button>
                   </form>
-                </td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    {% else %}
-      <p class="text-muted mb-0">Belum ada berkas yang diunggah.</p>
-    {% endif %}
-  </div>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="p-4 text-center text-secondary small">
+      Belum ada berkas yang diunggah. Unggah dokumen pertama kamu di panel atas.
+    </div>
+  {% endif %}
 </div>
 
-<div class="card shadow-sm">
-  <div class="card-body">
-    <h5 class="card-title mb-3">Tautan Berbagi Terbaru</h5>
-    {% if shares %}
-      <div class="table-responsive">
-        <table class="table table-sm align-middle">
-          <thead>
-            <tr>
-              <th>Berkas</th>
-              <th>Unduhan</th>
-              <th>Kedaluwarsa (UTC)</th>
-              <th>Status</th>
-              <th>Aksi</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for s in shares %}
-              <tr>
-                <td>{{ s.original_name }}</td>
-                <td>{{ s.download_count }} / {{ s.max_downloads }}</td>
-                <td>{{ s.expires_at }}</td>
-                <td>
-                  {% if s.revoked %}
-                    <span class="badge bg-danger">Dicabut</span>
-                  {% elif s.download_count >= s.max_downloads %}
-                    <span class="badge bg-secondary">Habis</span>
-                  {% else %}
-                    <span class="badge bg-success">Aktif</span>
-                  {% endif %}
-                </td>
-                <td>
-                  {% if not s.revoked %}
-                    <form method="post" action="{{ url_for('share.revoke_share', share_id=s.id) }}">
-                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                      <button type="submit" class="btn btn-sm btn-outline-warning">Cabut</button>
-                    </form>
-                  {% endif %}
-                </td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    {% else %}
-      <p class="text-muted mb-0">Belum ada tautan berbagi yang dibuat.</p>
-    {% endif %}
+<div class="bd-panel overflow-hidden">
+  <div class="bd-panel-header">
+    <span class="fw-semibold small">Tautan Berbagi Terbaru</span>
   </div>
+  {% if shares %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Berkas</th>
+            <th>Unduhan</th>
+            <th>Kedaluwarsa (UTC)</th>
+            <th>Status</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in shares %}
+            <tr>
+              <td class="fw-medium">{{ s.original_name }}</td>
+              <td class="font-mono small">{{ s.download_count }} / {{ s.max_downloads }}</td>
+              <td class="font-mono small text-secondary">{{ s.expires_at }}</td>
+              <td>
+                {% if s.revoked %}
+                  <span class="bd-tag bd-tag-red">Dicabut</span>
+                {% elif s.download_count >= s.max_downloads %}
+                  <span class="bd-tag">Habis</span>
+                {% else %}
+                  <span class="bd-tag bd-tag-green">Aktif</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if not s.revoked %}
+                  <form method="post" action="{{ url_for('share.revoke_share', share_id=s.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-outline-warning text-dark">Cabut</button>
+                  </form>
+                {% else %}
+                  <span class="text-muted small">&mdash;</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="p-4 text-center text-secondary small">
+      Belum ada tautan berbagi yang dibuat.
+    </div>
+  {% endif %}
 </div>
 {% endblock %}
